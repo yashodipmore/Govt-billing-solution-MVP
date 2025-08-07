@@ -1,6 +1,7 @@
 #container {
   height: min-content;
   overflow: hidden;
+  padding-bottom: 60px; /* Add padding to account for the ad at the bottom */
 }
 
 /* Style for the undo/redo buttons in header */

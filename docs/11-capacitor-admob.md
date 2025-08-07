@@ -52,7 +52,7 @@ The Capacitor AdMob integration feature provides native banner advertisement cap
 #### Core Technologies
 - **Capacitor AdMob Plugin**: @capacitor-community/admob version 7.0.3 for native ad integration
 - **Google Play Services**: Automatic integration with Google's advertising infrastructure
-- **React Hooks**: Custom useAdMob hook for seamless React component integration
+- **React Hooks**: Custom implementation for seamless React component integration
 - **TypeScript**: Type-safe implementation with proper error handling
 
 #### Platform Support
@@ -66,22 +66,175 @@ The Capacitor AdMob integration feature provides native banner advertisement cap
 #### AdMobService Implementation
 Singleton pattern service managing AdMob initialization, ad loading, and state management with comprehensive error handling and platform detection.
 
-#### React Hook Integration
-Custom useAdMob hook providing React components with easy access to ad functionality, initialization status, and error states.
+```typescript
+// src/services/admobService.ts
+import { AdMob, BannerAdOptions, BannerAdPosition, BannerAdSize } from '@capacitor-community/admob';
 
-#### Component Structure
-Modular banner ad components with responsive design, loading states, and graceful fallbacks for ad loading failures.
+class AdMobService {
+  private initialized = false;
+
+  /**
+   * Initialize AdMob
+   */
+  async initialize(): Promise<void> {
+    if (this.initialized) {
+      return;
+    }
+
+    try {
+      await AdMob.initialize({
+        requestTrackingAuthorization: true,
+        testingDevices: ['EMULATOR'],
+        initializeForTesting: true // Set to false in production
+      });
+      this.initialized = true;
+      console.log('AdMob initialized successfully');
+    } catch (error) {
+      console.error('AdMob initialization error:', error);
+    }
+  }
+
+  /**
+   * Show banner ad
+   */
+  async showBanner(): Promise<void> {
+    if (!this.initialized) {
+      await this.initialize();
+    }
+
+    const options: BannerAdOptions = {
+      adId: 'ca-app-pub-3940256099942544/6300978111', // Test ad unit ID
+      adSize: BannerAdSize.ADAPTIVE_BANNER,
+      position: BannerAdPosition.BOTTOM_CENTER,
+      margin: 0,
+      // Use your actual ad unit ID in production
+      // adId: 'your-ad-unit-id-here',
+      isTesting: true // Set to false in production
+    };
+
+    try {
+      await AdMob.showBanner(options);
+      console.log('Banner ad shown successfully');
+    } catch (error) {
+      console.error('Error showing banner ad:', error);
+    }
+  }
+
+  /**
+   * Hide banner ad
+   */
+  async hideBanner(): Promise<void> {
+    try {
+      await AdMob.hideBanner();
+      console.log('Banner ad hidden successfully');
+    } catch (error) {
+      console.error('Error hiding banner ad:', error);
+    }
+  }
+
+  /**
+   * Remove banner ad
+   */
+  async removeBanner(): Promise<void> {
+    try {
+      await AdMob.removeBanner();
+      console.log('Banner ad removed successfully');
+    } catch (error) {
+      console.error('Error removing banner ad:', error);
+    }
+  }
+
+  /**
+   * Resume banner ad (after being hidden)
+   */
+  async resumeBanner(): Promise<void> {
+    try {
+      await AdMob.resumeBanner();
+      console.log('Banner ad resumed successfully');
+    } catch (error) {
+      console.error('Error resuming banner ad:', error);
+    }
+  }
+}
+
+export const admobService = new AdMobService();
+```
+
+#### Home Component Integration
+The integration within the Home component properly handles initialization, app state changes, and cleanup:
+
+```typescript
+// In Home.tsx
+import { admobService } from "../services/admobService";
+import { App } from "@capacitor/app";
+
+// Inside the Home component
+useEffect(() => {
+  const initAdMob = async () => {
+    try {
+      await admobService.initialize();
+      await admobService.showBanner();
+    } catch (error) {
+      console.error("AdMob initialization error:", error);
+    }
+  };
+
+  initAdMob();
+
+  // Add app state change listeners to handle ad visibility
+  let listener: any;
+  const setupListener = async () => {
+    listener = await App.addListener('appStateChange', ({ isActive }) => {
+      if (isActive) {
+        // App came to foreground
+        admobService.resumeBanner();
+      } else {
+        // App went to background
+        admobService.hideBanner();
+      }
+    });
+  };
+  
+  setupListener();
+
+  return () => {
+    // Clean up
+    admobService.removeBanner();
+    if (listener) {
+      listener.remove();
+    }
+  };
+}, []);
+```
 
 ### Configuration Management
 
 #### Capacitor Configuration
-Plugin configuration in capacitor.config.ts with app ID, testing flags, and platform-specific settings for development and production environments.
+Plugin configuration in capacitor.config.ts:
 
-#### Environment-Specific Setup
-Separate configurations for development (test ads), staging (test ads with production config), and production (live ads) environments.
+```typescript
+// capacitor.config.ts
+plugins: {
+  AdMob: {
+    appId: 'ca-app-pub-6312756313711545~1844628732',
+    requestTrackingAuthorization: true,
+    initialize: true
+  }
+}
+```
 
-#### AdMob Console Integration
-Complete setup process including account creation, app registration, ad unit creation, and app-ads.txt configuration for transparency.
+#### Android Manifest Configuration
+
+```xml
+<!-- In AndroidManifest.xml -->
+<meta-data
+    android:name="com.google.android.gms.ads.APPLICATION_ID"
+    android:value="ca-app-pub-6312756313711545~1844628732" />
+    
+<!-- Required permissions -->
+<uses-permission android:name="android.permission.INTERNET" />
+<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+```
 
 ## Functions and Methods
 

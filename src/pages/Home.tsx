@@ -28,6 +28,9 @@ import { useKeyboardShortcuts } from "../hooks/useKeyboardShortcuts";
 import { useAuth } from "../contexts/AuthContext";
 import { useHistory } from "react-router-dom";
 import { authService } from "../services/authService";
+import { admobService } from "../services/admobService";
+import { App } from "@capacitor/app";
+import AdPlaceholder from "../components/AdPlaceholder/AdPlaceholder";
 
 const Home: React.FC = () => {
   const [showMenu, setShowMenu] = useState(false);
@@ -40,6 +43,7 @@ const Home: React.FC = () => {
   const [device] = useState("default");
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
+  const [showAdPlaceholder, setShowAdPlaceholder] = useState(false);
   const { currentUser } = useAuth();
   const history = useHistory();
 
@@ -114,6 +118,60 @@ const Home: React.FC = () => {
       setShowToast(true);
     }
   };
+
+  // Initialize AdMob when component mounts
+  useEffect(() => {
+    // Home component is now visible, show the banner ad
+    const showAd = async () => {
+      try {
+        console.log("Showing banner ad in Home component");
+        await admobService.showBanner();
+        // Update the placeholder visibility for web
+        setShowAdPlaceholder(admobService.isWebPlaceholderVisible());
+      } catch (error) {
+        console.error("Error showing banner ad:", error);
+      }
+    };
+
+    // Small delay to ensure the view is fully rendered
+    const timer = setTimeout(() => {
+      showAd();
+    }, 1000);
+
+    // Add app state change listeners to handle ad visibility
+    let listener: any;
+    const setupListener = async () => {
+      listener = await App.addListener('appStateChange', ({ isActive }) => {
+        if (isActive) {
+          // App came to foreground
+          console.log("App active, resuming banner");
+          admobService.resumeBanner().then(() => {
+            setShowAdPlaceholder(admobService.isWebPlaceholderVisible());
+          });
+        } else {
+          // App went to background
+          console.log("App inactive, hiding banner");
+          admobService.hideBanner().then(() => {
+            setShowAdPlaceholder(false);
+          });
+        }
+      });
+    };
+    
+    setupListener();
+
+    return () => {
+      // Clean up
+      clearTimeout(timer);
+      console.log("Home component unmounting, removing banner");
+      admobService.removeBanner().then(() => {
+        setShowAdPlaceholder(false);
+      });
+      if (listener) {
+        listener.remove();
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const data = DATA["home"][device]["msc"];
@@ -261,6 +319,9 @@ const Home: React.FC = () => {
           color={toastMessage.includes('successful') ? 'success' : 
                  toastMessage.includes('Auto-saved') ? 'success' : 'danger'}
         />
+        
+        {/* Ad placeholder for web browser */}
+        <AdPlaceholder isVisible={showAdPlaceholder} />
       </IonContent>
     </IonPage>
   );
