@@ -18,7 +18,7 @@ import { APP_NAME, DATA } from "../app-data";
 import * as AppGeneral from "../components/socialcalc/index.js";
 import { useEffect, useState } from "react";
 import { Local } from "../components/Storage/LocalStorage";
-import { menu, settings, arrowUndoOutline, arrowRedoOutline, personCircleOutline, personRemoveOutline } from "ionicons/icons";
+import { menu, settings, arrowUndoOutline, arrowRedoOutline, personCircleOutline, personRemoveOutline, cartOutline } from "ionicons/icons";
 import "./Home.css";
 import Menu from "../components/Menu/Menu";
 import Files from "../components/Files/Files";
@@ -115,6 +115,10 @@ const Home: React.FC = () => {
     }
   };
 
+  const handleInAppPurchase = () => {
+    history.push('/inapp-purchase');
+  };
+
   useEffect(() => {
     const data = DATA["home"][device]["msc"];
     AppGeneral.initializeApp(JSON.stringify(data));
@@ -169,6 +173,18 @@ const Home: React.FC = () => {
             onClick={handleRedo}
             style={{ cursor: 'pointer' }}
             title="Redo"
+          />
+          <IonIcon
+            icon={cartOutline}
+            slot="end"
+            className="ion-padding-end"
+            size="large"
+            onClick={handleInAppPurchase}
+            style={{ 
+              cursor: 'pointer',
+              color: 'white'
+            }}
+            title="In-App Purchase"
           />
           <IonIcon
             icon={currentUser ? personRemoveOutline : personCircleOutline}

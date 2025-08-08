@@ -5,7 +5,7 @@ import { isPlatform, IonToast } from "@ionic/react";
 import { EmailComposer } from "capacitor-email-composer";
 import { Printer } from "@ionic-native/printer";
 import { IonActionSheet, IonAlert } from "@ionic/react";
-import { saveOutline, save, mail, print, logInOutline, logOutOutline, documentOutline, shareOutline, cloudDownloadOutline, lockClosedOutline } from "ionicons/icons";
+import { saveOutline, save, mail, print, logInOutline, logOutOutline, documentOutline, shareOutline, cloudDownloadOutline, lockClosedOutline, cartOutline } from "ionicons/icons";
 import { APP_NAME } from "../../app-data.js";
 import { useAuth } from "../../contexts/AuthContext";
 import { authService } from "../../services/authService";
@@ -232,6 +232,10 @@ const Menu: React.FC<{
     setShowToast1(true);
   };
 
+  const handleInAppPurchase = () => {
+    history.push('/inapp-purchase');
+  };
+
   return (
     <React.Fragment>
       <IonActionSheet
@@ -302,6 +306,14 @@ const Menu: React.FC<{
             handler: () => {
               sendEmail();
               console.log("Email clicked");
+            },
+          },
+          {
+            text: "Premium Features",
+            icon: cartOutline,
+            handler: () => {
+              handleInAppPurchase();
+              console.log("In-App Purchase clicked");
             },
           },
         ]}

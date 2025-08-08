@@ -3,6 +3,7 @@ import { IonReactRouter } from "@ionic/react-router";
 import { Route } from "react-router-dom";
 import Home from "./pages/Home";
 import AuthPage from "./pages/AuthPage";
+import InAppPurchasePage from "./pages/InAppPurchasePage";
 import { AuthProvider } from "./contexts/AuthContext";
 
 /* Core CSS required for Ionic components to work properly */
@@ -35,6 +36,9 @@ const App: React.FC = () => (
         </Route>
         <Route exact path="/auth">
           <AuthPage />
+        </Route>
+        <Route exact path="/inapp-purchase">
+          <InAppPurchasePage />
         </Route>
         <Route exact path="/">
           <Home />
